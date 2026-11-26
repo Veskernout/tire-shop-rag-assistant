@@ -163,7 +163,7 @@ GPU-пересборка `llama-cpp-python` не выполняется.
 | `RAG_MODEL_REPO` | `TheBloke/saiga_mistral_7b-GGUF` |
 | `RAG_MODEL_FILE` | `saiga_mistral_7b.Q4_K_M.gguf` |
 | `RAG_MODEL_DIR` | `<корень репозитория>/models` (абсолютный путь) |
-| `RAG_RERANK_MODEL` | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` |
+| `RAG_RERANK_MODEL` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (та же модель, что и эмбеддинги) |
 
 Пример быстрой проверки пайплайна на маленькой модели:
 
@@ -184,5 +184,5 @@ python main.py --cpu
 
 - `llama-index` 0.10.x (core, embeddings-huggingface, llms-llama-cpp, vector-stores-chroma)
 - `chromadb` 0.5.x · `sentence-transformers` 3.x · `llama-cpp-python` 0.2.x
-- `beautifulsoup4` · `huggingface-hub` (зависимости зафиксированы в `requirements.txt`)
+- `beautifulsoup4` · `huggingface-hub` (зависимости зафиксированы в `requirements.lock`)
 
