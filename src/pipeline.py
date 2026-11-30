@@ -72,33 +72,98 @@ def detect_gpu_layers(force_cpu: bool = False) -> int:
 
 
 def build_rag_stack(gpu_layers: int, reset_collection: bool = True):
-    """Собирает весь RAG-стек: эмбеддинги → индекс → LLM → query engine."""
+    """Собирает весь RAG-стек: эмбеддинги → индекс → LLM → query engine.
+
+    Возвращает кортеж (query_engine, index) для возможностей evaluation.
+    """
     configure_embeddings()
     index = build_index(DATA_DIR, reset=reset_collection)
     model_path = ensure_model()
     llm = build_llm(model_path, n_gpu_layers=gpu_layers)
-    return build_query_engine(index, llm, build_reranker())
+    return build_query_engine(index, llm, build_reranker()), index
 
 
-def run_evaluation(engine, eval_path: str | Path = EVAL_PATH, preview_chars: int = 300) -> dict:
-    """Прогоняет QA-пары из evaluation/qa_pairs.json и печатает статистику."""
+def run_evaluation(engine, index, eval_path: str | Path = EVAL_PATH, preview_chars: int = 300) -> dict:
+    """Прогоняет QA-пары из evaluation/qa_pairs.json и печатает статистику.
+
+    Считает метрики качества retrieval:
+      - Hit@5 — доля вопросов, где ожидаемый источник в топ-5 до реранкера.
+      - Hit@3 — доля вопросов, где ожидаемый источник в топ-3 после реранкера.
+      - MRR   — среднее обратное ранга первого релевантного документа.
+    """
     pairs = json.loads(Path(eval_path).read_text(encoding="utf-8"))
     total = len(pairs)
     passed = 0
+    hit_at_5 = 0
+    hit_at_3 = 0
+    ranks: list[float] = []
+
+    retriever = index.as_retriever(similarity_top_k=5)
 
     for item in pairs:
         question = item["question"]
         expected = item.get("expected_keywords", [])
-        answer = str(engine.query(question))
+        expected_source = item.get("expected_source", None)
+
+        # Ответ от query engine (после реранкера, топ-3)
+        response = engine.query(question)
+        answer = str(response)
+
+        # Узлы после реранкера (топ-3)
+        source_nodes_3 = response.source_nodes if hasattr(response, "source_nodes") else []
+        sources_3 = [node.node.metadata.get("source", "") for node in source_nodes_3]
+
+        # Узлы до реранкера (топ-5)
+        nodes_5 = retriever.retrieve(question)
+        sources_5 = [node.metadata.get("source", "") for node in nodes_5]
+
+        # Проверка ключевых слов
         hit = all(kw.lower() in answer.lower() for kw in expected)
         passed += int(hit)
 
+        # Метрики retrieval
+        if expected_source:
+            hit5 = expected_source in sources_5
+            hit3 = expected_source in sources_3
+            if hit5:
+                hit_at_5 += 1
+            if hit3:
+                hit_at_3 += 1
+            if hit5:
+                rank = sources_5.index(expected_source) + 1
+                ranks.append(1.0 / rank)
+            else:
+                ranks.append(0.0)
+
         preview = answer if len(answer) <= preview_chars else answer[:preview_chars] + "…"
-        logger.info("[%s] %s\n  → %s\n", "OK" if hit else "MISS", question, preview)
+        source_5_status = "OK" if expected_source in sources_5 else "MISS"
+        source_3_status = "OK" if expected_source in sources_3 else "MISS"
+
+        logger.info(
+            "[%s] %s\n  → %s\n  [R5] %s [R3] %s",
+            "OK" if hit else "MISS", question, preview, source_5_status, source_3_status,
+        )
         print(f"[{'OK' if hit else 'MISS'}] {question}")
         print(f"  Ожидалось: {expected}")
         print(f"  Ответ: {preview}\n")
+        print(f"  Источник в топ-5: {source_5_status}")
+        print(f"  Источник в топ-3: {source_3_status}")
 
-    stats = {"total": total, "passed": passed, "accuracy": passed / total}
+    mrr = sum(ranks) / total if total > 0 else 0.0
+
+    stats = {
+        "total": total,
+        "passed": passed,
+        "accuracy": passed / total,
+        "hit_at_5": hit_at_5,
+        "hit_at_3": hit_at_3,
+        "hit_at_5_ratio": hit_at_5 / total,
+        "hit_at_3_ratio": hit_at_3 / total,
+        "mrr": mrr,
+    }
+
     logger.info("✅ Passed %d/%d (%.0%%)", passed, total, stats["accuracy"])
+    logger.info("📊 Hit@5: %d/%d (%.0%%)", hit_at_5, total, stats["hit_at_5_ratio"])
+    logger.info("📊 Hit@3: %d/%d (%.0%%)", hit_at_3, total, stats["hit_at_3_ratio"])
+    logger.info("📊 MRR: %.3f", mrr)
     return stats

@@ -59,8 +59,8 @@ def main() -> None:
     gpu_layers = detect_gpu_layers(force_cpu=args.cpu)
     logger.info("n_gpu_layers=%s (%s)", gpu_layers, "GPU" if gpu_layers == -1 else "CPU")
 
-    engine = build_rag_stack(gpu_layers=gpu_layers, reset_collection=not args.keep_collection)
-    run_evaluation(engine)
+    engine, index = build_rag_stack(gpu_layers=gpu_layers, reset_collection=not args.keep_collection)
+    run_evaluation(engine, index)
 
 
 if __name__ == "__main__":
