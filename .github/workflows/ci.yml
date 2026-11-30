@@ -32,6 +32,10 @@ jobs:
           pip install ruff
           ruff check src/ tests/ main.py
 
+      - name: Установка pytest
+        run: |
+          pip install pytest
+
       - name: Запуск тестов (pytest)
         run: |
           pytest
