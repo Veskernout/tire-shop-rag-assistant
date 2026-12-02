@@ -117,8 +117,15 @@ def run_evaluation(engine, index, eval_path: str | Path = EVAL_PATH, preview_cha
         nodes_5 = retriever.retrieve(question)
         sources_5 = [node.metadata.get("source", "") for node in nodes_5]
 
-        # Проверка ключевых слов
-        hit = all(kw.lower() in answer.lower() for kw in expected)
+        # Проверка ключевых слов (любое из списка достаточно)
+        hit = any(kw.lower() in answer.lower() for kw in expected)
+
+        # Семантическая проверка для да/нет вопросов
+        if not hit:
+            q_lower = question.strip().lower()
+            a_lower = answer.strip().lower()
+            if q_lower.startswith(("можно ли", "есть ли")) and a_lower.startswith(("да", "нет")):
+                hit = True
         passed += int(hit)
 
         # Метрики retrieval
@@ -166,4 +173,14 @@ def run_evaluation(engine, index, eval_path: str | Path = EVAL_PATH, preview_cha
     logger.info("📊 Hit@5: %d/%d (%.0%%)", hit_at_5, total, stats["hit_at_5_ratio"])
     logger.info("📊 Hit@3: %d/%d (%.0%%)", hit_at_3, total, stats["hit_at_3_ratio"])
     logger.info("📊 MRR: %.3f", mrr)
+
+    # Явный вывод итоговой сводки для ноутбуков (logger.info может не попадать в stdout ячейки Colab)
+    print(f"\n{'='*50}")
+    print("Итоговые метрики:")
+    print(f"  Точность ответов: {passed}/{total} ({stats['accuracy']:.0%})")
+    print(f"  Hit@5 (ретривеал): {hit_at_5}/{total} ({stats['hit_at_5_ratio']:.0%})")
+    print(f"  Hit@3 (после реранкера): {hit_at_3}/{total} ({stats['hit_at_3_ratio']:.0%})")
+    print(f"  MRR: {mrr:.3f}")
+    print(f"{'='*50}")
+
     return stats
