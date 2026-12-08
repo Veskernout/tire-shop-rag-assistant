@@ -1,0 +1,52 @@
+[
+  {
+    "question": "Какой минимальный заказ для доставки?",
+    "expected_keywords": ["1000"],
+    "expected_source": "delivery_policy.md"
+  },
+  {
+    "question": "Сколько стоит доставка по городу?",
+    "expected_keywords": ["500"],
+    "expected_source": "delivery_policy.md"
+  },
+  {
+    "question": "Какие способы оплаты доступны?",
+    "expected_keywords": ["наличн", "карт"],
+    "expected_source": "payment_policy.md"
+  },
+  {
+    "question": "Можно ли оплатить безналичным переводом?",
+    "expected_keywords": ["юрид", "безналич"],
+    "expected_source": "payment_policy.md"
+  },
+  {
+    "question": "Какая цена у Demo Winter A 205/55 R16?",
+    "expected_keywords": ["7990"],
+    "expected_source": "product_catalog.md"
+  },
+  {
+    "question": "Есть ли шипы у Demo Nordic B 215/60 R17?",
+    "expected_keywords": ["нет"],
+    "expected_source": "product_catalog.md"
+  },
+  {
+    "question": "Сколько дней доставка Demo Nordic B?",
+    "expected_keywords": ["5"],
+    "expected_source": "product_catalog.md"
+  },
+  {
+    "question": "Есть ли доставка в регионы?",
+    "expected_keywords": ["транспортн", "предоплат"],
+    "expected_source": "delivery_policy.md"
+  },
+  {
+    "question": "Можно ли забрать самовывозом?",
+    "expected_keywords": ["самовывоз"],
+    "expected_source": "product_catalog.md"
+  },
+  {
+    "question": "Есть ли у вас диски на конкретную модель автомобиля?",
+    "expected_keywords": ["нет информации"],
+    "expected_source": "product_catalog.md"
+  }
+]

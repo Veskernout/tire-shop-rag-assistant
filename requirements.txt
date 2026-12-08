@@ -1,0 +1,25 @@
+# --- Основные пакеты проекта (без жёстких версий — для Colab, pip сам разрешит зависимости) ---
+llama-index-core
+llama-index-embeddings-huggingface
+llama-index-llms-llama-cpp
+llama-index-vector-stores-chroma
+sentence-transformers
+chromadb
+
+# --- Парсинг HTML -> Markdown ---
+beautifulsoup4
+html5lib
+requests
+
+# --- Скачивание моделей с Hugging Face Hub ---
+huggingface-hub
+hf-transfer
+
+# --- LLM inference (llama.cpp) ---
+llama-cpp-python
+
+# --- Тестирование ---
+pytest
+
+# Для детерминированной сборки используйте requirements.lock:
+#   pip install -r requirements.lock
